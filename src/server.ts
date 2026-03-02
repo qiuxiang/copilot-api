@@ -14,6 +14,24 @@ export const server = new Hono()
 server.use(logger())
 server.use(cors())
 
+const COPILOT_API_KEY = process.env.COPILOT_API_KEY
+
+if (COPILOT_API_KEY) {
+  server.use("*", async (c, next) => {
+    if (c.req.path === "/") {
+      await next()
+      return
+    }
+
+    const authHeader = c.req.header("Authorization")
+    if (!authHeader || authHeader !== `Bearer ${COPILOT_API_KEY}`) {
+      return c.json({ error: "Unauthorized" }, 401)
+    }
+
+    await next()
+  })
+}
+
 server.get("/", (c) => c.text("Server running"))
 
 server.route("/chat/completions", completionRoutes)
